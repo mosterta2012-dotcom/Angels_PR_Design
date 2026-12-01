@@ -84,6 +84,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
 .trail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .trail li{display:flex;gap:12px}
 .dot{flex:none;width:22px;height:22px;border-radius:11px;background:var(--soft);color:var(--g);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}.stat{padding:20px}.stat b{display:block;font-size:34px;line-height:40px;margin-top:4px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 18px;border-radius:10px;display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:800px){fieldset,.grid3,.grid4{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.search{min-width:0;width:100%}}
@@ -101,7 +102,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
 <main>
   <div class="head">
     <div><h1>PR &amp; Design</h1>
-      <div class="flow">Brief → HOD approval → POPIA check → design → draft review → final art → filed → delivered → closed</div></div>
+      <div class="flow">Brief → HOD approval → Marketing sign-off → design → draft review → Marketing final approval → delivered → closed</div></div>
     <button class="btn" id="newBtn">+ New PR request</button>
   </div>
   <nav class="tabs" role="tablist" id="tabs"></nav>
@@ -114,79 +115,96 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
 <script>
 /* ---------- Setup ---------- */
 const ROLES=[
- {id:"staff",name:"Abongile",title:"PCO (requester)",ini:"AB"},
- {id:"hod",name:"HOD Training & Development",title:"Brief approver",ini:"HD"},
- {id:"qms",name:"Annemarie Mostert",title:"QMS Administrator · POPIA check",ini:"AM"},
- {id:"designer",name:"Bev Mallows",title:"Designer · B-Inspired (external)",ini:"BM"},
- {id:"marketing",name:"HOD Marketing",title:"Marketing oversight",ini:"MK"},
- {id:"ceo",name:"Lizelle",title:"CEO",ini:"LZ"}];
-const STATUS={ "HOD approval":"amber","Needs info":"red","POPIA check":"amber","In design":"blue","Draft review":"purple","Changes requested":"red","Final art":"green","Delivered":"green","Closed":"grey"};
-const COLS=["HOD approval","POPIA check","In design","Draft review","Changes requested","Final art","Delivered","Closed"];
-const KINDS=["Recruitment form design","RFQ advert (catering, transport, venue)","New programme launch","Ongoing campaign / advert","Event / workshop promotion","CSI campaign","Social media post","Newsletter","Corporate / brand asset","Annual report"];
+ {id:"staff",name:"Abongile",title:"PCO (requester and story gathering)",ini:"AB"},
+ {id:"hod",name:"HOD Training & Development",title:"Department approver",ini:"HD"},
+ {id:"marketing",name:"Jules Semple",title:"HOD Marketing (full access)",ini:"JS"},
+ {id:"designer",name:"Bev Mallows",title:"Designer · B-Inspired (full access)",ini:"BM"},
+ {id:"junior",name:"Junior marketing",title:"View only",ini:"JM"},
+ {id:"ceo",name:"Lizelle",title:"CEO (requester)",ini:"LZ"}];
+const STATUS={"HOD approval":"amber","Needs info":"red","Marketing sign-off":"amber","In design":"blue","Draft review":"purple","Changes requested":"red","Final approval":"amber","Final art":"green","Story gathering":"blue","Delivered":"green","Closed":"grey"};
+const COLS=["HOD approval","Marketing sign-off","Story gathering","In design","Draft review","Changes requested","Final approval","Final art","Delivered"];
+const KINDS=["Recruitment advert (HR or Operations)","RFQ advert (catering, transport, venue)","New programme launch","Ongoing campaign / advert","Event / workshop promotion","CSI campaign","Client quarterly report (GNS)","Social media post","LinkedIn post","Newsletter","Corporate / brand asset","Annual report","Other"];
 const CLIENTS=["— none (Angels work) —","SCATEC","Seriti G","Noblesfontein (NWF)","ENGIE SA","BKM","AKS1","EIMS-UMA"];
 const PROGS=["Youth4Change","Enterprise4Change","Agri4Change","Smart Agri Hub","Other"];
-const LEAD=5, KEY="angels_pr_demo_v1";
+const BRIEF_WEEKS=8, LEAD=5, KEY="angels_pr_demo_v2";
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=d=>d?new Date(d+"T00:00").toLocaleDateString("en-ZA",{day:"numeric",month:"short",year:"numeric"}):"—";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const slug=s=>s.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
 function workdays(from,to){let n=0,d=new Date(from+"T00:00"),e=new Date(to+"T00:00");while(d<e){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++;}return n;}
+const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
+const DONE=["Delivered","Closed"];
+const overdue=r=>!DONE.includes(r.status)&&r.needed&&r.needed<today();
 function folder(r){
-  if(r.client&&!r.client.startsWith("—")) return `Clients / ${r.client} / ${r.id}_${slug(r.title)}`;
+  const t=`${r.id}_${slug(r.title)}`;
+  if(r.client&&!r.client.startsWith("—")) return `Clients / ${r.client} / ${t}`;
   const k=r.kind;
-  if(k.startsWith("CSI")) return `Angels CSI / ${r.programme||"School"} / ${r.id}_${slug(r.title)}`;
-  if(k.startsWith("Event")) return `Angels / Events / ${r.id}_${slug(r.title)}`;
-  if(k.startsWith("Newsletter")) return `Newsletters / ${r.id}_${slug(r.title)}`;
-  if(k.startsWith("Annual")) return `Annual Report (AGM) / ${r.id}_${slug(r.title)}`;
-  if(k.startsWith("Corporate")) return `Angels / CI Documents (Stationery) / ${r.id}_${slug(r.title)}`;
-  return `Angels / Campaigns / ${r.id}_${slug(r.title)}`;
+  if(k.startsWith("CSI")) return `Angels CSI / ${r.programme||"School"} / ${t}`;
+  if(k.startsWith("Event")) return `Angels / Events / ${t}`;
+  if(k.startsWith("Newsletter")) return `Newsletters / ${t}`;
+  if(k.startsWith("Annual")) return `Annual Report (AGM) / ${t}`;
+  if(k.startsWith("Corporate")) return `Angels / CI Documents (Stationery) / ${t}`;
+  return `Angels / Campaigns / ${t}`;
 }
 function seed(){
-  const t=(when,by,text,note)=>({when,by,text,note});
-  return {next:131,reqs:[
-   {id:"PR-2026-0127",type:"Design brief",kind:"Recruitment form design",title:"Y4C Cohort 3 recruitment flyer and online form",client:"SCATEC",programme:"Youth4Change",requester:"Abongile",dept:"Training & Development",needed:"2027-01-15",status:"HOD approval",round:0,formats:["Print","Social media","WhatsApp"],header:true,qr:true,photos:false,
-    trail:[t("2026-11-26","Abongile","Submitted","HOD emailed")],comments:[]},
-   {id:"PR-2026-0126",type:"Design brief",kind:"New programme launch",title:"NWF Enterprise4Change launch advert",client:"Noblesfontein (NWF)",programme:"Enterprise4Change",requester:"Lenuchca Everson",dept:"Training & Development",needed:"2027-01-12",status:"In design",round:1,formats:["Print","Social media"],header:true,photos:true,consent:"Social media, Print",
-    trail:[t("2026-11-20","Lenuchca Everson","Submitted","HOD emailed"),t("2026-11-21","HOD Training & Development","Brief approved","QMS emailed"),t("2026-11-22","Annemarie Mostert","POPIA check passed","2 photos · consent on file · Designer emailed")],comments:[]},
-   {id:"PR-2026-0125",type:"Good news story",kind:"Client report content",title:"Seriti Green quarterly good news story",client:"Seriti G",programme:"Smart Agri Hub",requester:"Jim Cairns",dept:"Reports",needed:"2027-01-08",status:"Draft review",round:2,formats:["Print","Social media","WhatsApp"],photos:true,consent:"Social media, Print",
-    trail:[t("2026-11-18","Jim Cairns","Submitted","HOD emailed"),t("2026-11-19","HOD Reports","Brief approved","QMS emailed"),t("2026-11-20","Annemarie Mostert","POPIA check passed","3 photos · consent on file"),t("2026-11-25","Bev Mallows","Draft 1 uploaded","Requester emailed"),t("2026-11-26","Jim Cairns","Changes requested · round 1","“Use the Smart Agri Hub photo on the cover and add the Seriti Green logo.”"),t("2026-11-27","Bev Mallows","Draft 2 uploaded","Requester emailed")],comments:[]},
-   {id:"PR-2026-0124",type:"Design brief",kind:"CSI campaign",title:"Sandaalhout Primary handover poster",client:"— none (Angels work) —",programme:"Sandaalhout Primary",requester:"Melissa",dept:"CEO’s office",needed:"2026-12-10",status:"Changes requested",round:1,formats:["Print"],photos:true,consent:"All platforms",
-    trail:[t("2026-11-15","Melissa","Submitted","HOD emailed"),t("2026-11-16","HOD Training & Development","Brief approved",""),t("2026-11-17","Annemarie Mostert","POPIA check passed",""),t("2026-11-24","Bev Mallows","Draft 1 uploaded",""),t("2026-11-25","Melissa","Changes requested · round 1","Fix the school name spelling; bigger logo")],comments:[]},
-   {id:"PR-2026-0123",type:"Design brief",kind:"Newsletter",title:"Angels Newsletter Q2 2026-27 cover and contents",client:"— none (Angels work) —",programme:"",requester:"Bev Mallows",dept:"PR",needed:"2026-12-01",status:"Delivered",round:1,formats:["Print","Email","Social media"],photos:false,
-    trail:[t("2026-11-10","Bev Mallows","Submitted",""),t("2026-11-11","HOD Marketing","Brief approved",""),t("2026-11-11","Annemarie Mostert","POPIA check passed",""),t("2026-11-20","Bev Mallows","Draft 1 uploaded",""),t("2026-11-21","HOD Marketing","Draft approved",""),t("2026-11-28","Bev Mallows","Delivered","Print PDF · SM JPG · Email PDF")],comments:[]},
-   {id:"PR-2026-0098",type:"Design brief",kind:"Recruitment form design",title:"Y4C Cohort 2 recruitment flyer",client:"SCATEC",programme:"Youth4Change",requester:"Abongile",dept:"Training & Development",needed:"2026-07-15",status:"Closed",round:2,formats:["Print","Social media","WhatsApp","Email"],photos:false,qr:true,header:true,
-    trail:[t("2026-06-20","Abongile","Submitted",""),t("2026-07-10","Bev Mallows","Delivered",""),t("2026-07-14","Abongile","Closed","")],comments:[]}
+  const t=(when,by,text,note="")=>({when,by,text,note});
+  return {next:132,reqs:[
+   {id:"PR-2026-0131",type:"Story request",kind:"Story request",title:"Smart Agri Hub December ED stories",client:"Seriti G",programme:"Smart Agri Hub",requester:"Jules Semple",dept:"Marketing",needed:"2026-12-15",status:"Story gathering",assignee:"Abongile",eds:2,uses:["Client quarterly report (GNS)","Social media"],
+    trail:[t("2026-12-01","Jules Semple","Story request sent","2 EDs · HOD emailed"),t("2026-12-01","HOD Training & Development","Approved","Abongile emailed with the Q&A template")],comments:[]},
+   {id:"PR-2026-0127",type:"Design brief",kind:"Recruitment advert (HR or Operations)",title:"Y4C Cohort 3 recruitment flyer",client:"SCATEC",programme:"Youth4Change",requester:"Abongile",dept:"Training & Development",needed:"2027-02-15",status:"HOD approval",round:0,formats:["Print","Social media","WhatsApp","LinkedIn"],sizes:["A4","1080 × 1080 square"],qr:"QR code uploaded · opens the Operations application form",
+    trail:[t("2026-11-30","Abongile","Submitted","HOD emailed")],comments:[]},
+   {id:"PR-2026-0126",type:"Design brief",kind:"New programme launch",title:"NWF Enterprise4Change launch advert",client:"Noblesfontein (NWF)",programme:"Enterprise4Change",requester:"Lenuchca Everson",dept:"Training & Development",needed:"2027-01-25",status:"In design",round:0,formats:["Print","Social media"],sizes:["A4","1080 × 1080 square"],
+    trail:[t("2026-11-20","Lenuchca Everson","Submitted","HOD emailed"),t("2026-11-21","HOD Training & Development","Approved","Marketing emailed"),t("2026-11-22","Jules Semple","Marketing sign-off","Designer emailed")],comments:[]},
+   {id:"PR-2026-0125",type:"Design brief",kind:"Client quarterly report (GNS)",title:"Seriti Green Q3 good news story",client:"Seriti G",programme:"Smart Agri Hub",requester:"Jim Cairns",dept:"Reports",needed:"2027-01-08",status:"Draft review",round:2,formats:["Print","Social media"],sizes:["A4"],
+    trail:[t("2026-11-10","Jim Cairns","Submitted","HOD emailed"),t("2026-11-11","HOD Reports","Approved","Marketing emailed"),t("2026-11-12","Jules Semple","Marketing sign-off","Designer emailed"),t("2026-11-25","Bev Mallows","Draft 1 uploaded","Requester emailed"),t("2026-11-26","Jim Cairns","Changes requested · round 1","“Use the Smart Agri Hub photo on the cover and add the Seriti Green logo.”"),t("2026-11-27","Bev Mallows","Draft 2 uploaded","Requester emailed")],comments:[]},
+   {id:"PR-2026-0124",type:"Design brief",kind:"CSI campaign",title:"Sandaalhout Primary handover poster",client:"— none (Angels work) —",programme:"Sandaalhout Primary",requester:"Melissa",dept:"CEO’s office",needed:"2026-12-10",status:"Changes requested",round:1,formats:["Print"],sizes:["A3"],
+    trail:[t("2026-11-15","Melissa","Submitted","HOD emailed"),t("2026-11-16","HOD Training & Development","Approved"),t("2026-11-17","Jules Semple","Marketing sign-off"),t("2026-11-24","Bev Mallows","Draft 1 uploaded"),t("2026-11-25","Melissa","Changes requested · round 1","Fix the school name spelling; bigger logo")],comments:[]},
+   {id:"PR-2026-0121",type:"Design brief",kind:"Event / workshop promotion",title:"Green Club year-end event invite",client:"— none (Angels work) —",programme:"",requester:"Lizelle",dept:"CEO’s office",needed:"2026-11-28",status:"In design",round:0,formats:["Email","WhatsApp"],sizes:["Header image"],
+    trail:[t("2026-11-18","Lizelle","Submitted","Late brief: 1 week before it’s needed"),t("2026-11-18","Lizelle","Approved as own HOD"),t("2026-11-19","Jules Semple","Marketing sign-off")],comments:[]},
+   {id:"PR-2026-0123",type:"Design brief",kind:"Newsletter",title:"Angels Newsletter Q2 2026-27 cover and contents",client:"— none (Angels work) —",programme:"",requester:"Jules Semple",dept:"Marketing",needed:"2026-12-01",status:"Delivered",round:1,formats:["Print","Email","Social media"],sizes:["A4"],
+    trail:[t("2026-10-01","Jules Semple","Submitted"),t("2026-10-01","Jules Semple","Marketing sign-off"),t("2026-11-20","Bev Mallows","Draft 1 uploaded"),t("2026-11-21","Jules Semple","Draft approved"),t("2026-11-24","Jules Semple","Final approval"),t("2026-11-28","Bev Mallows","Delivered","Print PDF · SM JPG · Email PDF")],comments:[]},
+   {id:"PR-2026-0098",type:"Design brief",kind:"Recruitment advert (HR or Operations)",title:"Y4C Cohort 2 recruitment flyer",client:"SCATEC",programme:"Youth4Change",requester:"Abongile",dept:"Training & Development",needed:"2026-07-15",status:"Closed",round:2,formats:["Print","Social media","WhatsApp"],sizes:["A4","1080 × 1080 square"],
+    trail:[t("2026-05-20","Abongile","Submitted"),t("2026-07-10","Bev Mallows","Delivered"),t("2026-07-14","Abongile","Closed")],comments:[]}
   ].map(r=>({...r,folder:folder(r)}))};
 }
 let db; try{db=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){db=seed()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
-let role="qms", tab="My tasks", filt="Open", q="";
+let role="marketing", tab="My tasks", filt="Open", q="";
 const me=()=>ROLES.find(r=>r.id===role);
 
 /* ---------- Who may act ---------- */
+const isRequester=r=>me().name===r.requester||role==="staff"||role==="ceo";
 function actionsFor(r){
-  const R=role, a=[];
-  if(r.status==="HOD approval"&&(R==="hod"||R==="marketing")) a.push(["Approve brief","approve"],["Return to requester","return"]);
-  if(r.status==="Needs info"&&R==="staff") a.push(["Resubmit","resubmit"]);
-  if(r.status==="POPIA check"&&R==="qms") a.push(["POPIA check passed","popia"],["Return to requester","return"]);
-  if((r.status==="In design"||r.status==="Changes requested")&&R==="designer") a.push(["Upload draft "+(r.round+1),"draft"]);
-  if(r.status==="Draft review"&&(R==="staff"||R==="hod"||R==="marketing")) a.push(["Approve draft","okdraft"],["Request changes","changes"]);
-  if(r.status==="Final art"&&R==="designer") a.push(["Mark delivered","deliver"]);
-  if(r.status==="Delivered"&&(R==="staff"||R==="marketing")) a.push(["Close request","close"]);
+  const R=role,a=[];
+  if(R==="junior") return a;
+  if(r.status==="HOD approval"&&R==="hod") a.push(["Approve","approve"],["Return to requester","return"]);
+  if(r.status==="Needs info"&&isRequester(r)) a.push(["Resubmit","resubmit"]);
+  if(r.status==="Marketing sign-off"&&R==="marketing") a.push(["Sign off brief","signoff"],["Return to requester","return"]);
+  if(r.status==="Story gathering"&&(R==="staff"||R==="marketing")) a.push(["Upload stories and photos","stories"]);
+  if((r.status==="In design"||r.status==="Changes requested")&&(R==="designer"||R==="marketing")) a.push(["Upload draft "+((r.round||0)+1),"draft"]);
+  if(r.status==="Draft review"&&(isRequester(r)||R==="hod"||R==="marketing")) a.push(["Send client review link","guest"],["Upload client-approved version","clientok"],["Request changes","changes"],["Approve draft","okdraft"]);
+  if(r.status==="Final approval"&&R==="marketing") a.push(["Request changes","changes"],["Final approval","final"]);
+  if(r.status==="Final art"&&(R==="designer"||R==="marketing")) a.push(["Mark delivered","deliver"]);
+  if(r.status==="Delivered"&&(isRequester(r)||R==="marketing")) a.push(["Close request","close"]);
   return a;
 }
 function act(r,what,comment){
-  const by=me().name, d=today(); let text="",note="";
-  if(what==="approve"){r.status="POPIA check";text="Brief approved";note="QMS emailed"}
+  const by=me().name,d=today();let text="",note="";
+  const story=r.type==="Story request";
+  if(what==="approve"){r.status=story?"Story gathering":"Marketing sign-off";text="Approved";note=story?`${r.assignee} emailed with the Q&A template`:"Marketing emailed"}
   if(what==="return"){r.status="Needs info";text="Returned to requester";note=comment||"More information needed"}
   if(what==="resubmit"){r.status="HOD approval";text="Resubmitted";note="HOD emailed"}
-  if(what==="popia"){r.status="In design";text="POPIA check passed";note=r.photos?"Consent on file · Designer emailed":"No identifiable people · Designer emailed"}
-  if(what==="draft"){r.round++;r.status="Draft review";text=`Draft ${r.round} uploaded`;note="Requester emailed"}
-  if(what==="okdraft"){r.status="Final art";text="Draft approved";note="Designer emailed · folder created: "+r.folder}
-  if(what==="changes"){r.status="Changes requested";text=`Changes requested · round ${r.round}`;note=comment||""}
+  if(what==="signoff"){r.status="In design";text="Marketing sign-off";note="Designer emailed"}
+  if(what==="stories"){r.status="Final approval";text=`${r.eds||2} ED stories and photos uploaded`;note="Marketing emailed"}
+  if(what==="draft"){r.round=(r.round||0)+1;r.status="Draft review";text=`Draft ${r.round} uploaded`;note="Requester emailed"}
+  if(what==="guest"){text="Client review link sent";note=comment||"Client can view the draft and comment, without a login"}
+  if(what==="clientok"){r.status="Final approval";text="Client-approved version uploaded";note="Approved by the client outside the system · Marketing emailed"}
+  if(what==="okdraft"){r.status="Final approval";text="Draft approved";note="Marketing emailed for final approval"}
+  if(what==="changes"){r.status="Changes requested";text=`Changes requested · round ${r.round||1}`;note=comment||""}
+  if(what==="final"){r.status=story?"Delivered":"Final art";text="Final approval";note=story?"Stories filed · ready for design and the GNS":"Designer emailed · folder created: "+r.folder}
   if(what==="deliver"){r.status="Delivered";text="Delivered";note="Final Asset Link sent to requester"}
-  if(what==="close"){r.status="Closed";text="Closed";note=""}
-  r.trail.push({when:d,by,text,note}); save(); toast(text); render(); openTicket(r.id);
+  if(what==="close"){r.status="Closed";text="Closed"}
+  r.trail.push({when:d,by,text,note});save();toast(text);render();openTicket(r.id);
 }
 
 /* ---------- Views ---------- */
@@ -195,7 +213,7 @@ function rowsTable(list,cols){
   if(!list.length) return `<div class="card empty">Nothing here.</div>`;
   const head={ref:"REF",kind:"TYPE",what:"WHAT",cl:"CLIENT / PROGRAMME",by:"REQUESTED BY",need:"NEEDED BY",st:"STATUS",fmt:"FORMATS",fold:"FILES"};
   const cell={ref:r=>esc(r.id),kind:r=>esc(r.kind),what:r=>`<b>${esc(r.title)}</b>`,cl:r=>esc([r.client&&!r.client.startsWith("—")?r.client:"Angels",r.programme].filter(Boolean).join(" · ")),
-   by:r=>esc(r.requester),need:r=>fmt(r.needed),st:r=>chip(r.status),fmt:r=>esc((r.formats||[]).join(" · ")),
+   by:r=>esc(r.requester),need:r=>fmt(r.needed)+(overdue(r)?` <span class="chip c-red">Overdue</span>`:""),st:r=>chip(r.status),fmt:r=>esc((r.formats||r.uses||[]).join(" · ")),
    fold:r=>["Delivered","Closed","Final art"].includes(r.status)?`<span class="mut">${esc(r.folder)}</span>`:`<span class="mut">Not filed yet</span>`};
   return `<div class="card tablewrap"><table><thead><tr>${cols.map(c=>`<th scope="col">${head[c]}</th>`).join("")}<th></th></tr></thead><tbody>${
    list.map(r=>`<tr>${cols.map(c=>`<td>${cell[c](r)}</td>`).join("")}<td><button class="link" data-open="${r.id}">Open</button></td></tr>`).join("")}</tbody></table></div>`;
@@ -203,63 +221,81 @@ function rowsTable(list,cols){
 function matches(r){const s=(q||"").toLowerCase();return !s||[r.id,r.title,r.client,r.programme,r.kind,r.requester].join(" ").toLowerCase().includes(s)}
 const V={
  "My tasks"(){
-   const mine=db.reqs.filter(r=>actionsFor(r).length);
+   if(role==="junior") return `<div class="card empty">View-only access: use Requests, Design board, Find files and Reports.</div>`;
+   const mine=db.reqs.filter(r=>actionsFor(r).filter(a=>a[1]!=="guest").length);
    return `<p class="mut" style="margin-top:0">Requests waiting for you as <b>${esc(me().title)}</b>.</p>${rowsTable(mine,["ref","kind","what","cl","need","st"])}`;
  },
  "Requests"(){
-   const open=r=>!["Delivered","Closed"].includes(r.status);
-   const list=db.reqs.filter(r=>(filt==="All"||(filt==="Open"?open(r):!open(r)))&&matches(r));
+   const list=db.reqs.filter(r=>(filt==="All"||(filt==="Open"?!DONE.includes(r.status):DONE.includes(r.status)))&&matches(r));
    return `<div class="bar"><div class="pills">${["Open","Done","All"].map(p=>`<button aria-pressed="${p===filt}" data-filt="${p}">${p}</button>`).join("")}</div>
    <label><span class="sr">Search requests</span><input class="search" id="q" type="search" placeholder="Search by ref, title, client or programme" value="${esc(q)}"></label></div>
    ${rowsTable(list,["ref","kind","what","cl","by","need","st"])}`;
  },
  "Design board"(){
-   return `<p class="mut" style="margin-top:0">Every request by stage. Open a card to act on it; each step is added to its trail.</p><div class="board">${COLS.map(c=>{
+   return `<p class="mut" style="margin-top:0">Every open request by stage, in the order received. Open a card to act on it; each step is added to its trail.</p><div class="board" style="grid-template-columns:repeat(${COLS.length},minmax(170px,1fr))">${COLS.map(c=>{
      const l=db.reqs.filter(r=>r.status===c||(c==="HOD approval"&&r.status==="Needs info"));
-     return `<section class="col" aria-label="${c}"><h3><span>${c}</span><span class="mut">${l.length}</span></h3>${l.map(r=>`<button class="tcard" data-open="${r.id}"><small>${r.id}</small><b>${esc(r.title)}</b><small>${esc(r.client&&!r.client.startsWith("—")?r.client:"Angels")}</small><small>Due ${fmt(r.needed)}${r.round?" · round "+r.round:""}${r.status==="Needs info"?" · needs info":""}</small></button>`).join("")||`<span class="mut" style="font-size:13px">Nothing here</span>`}</section>`}).join("")}</div>`;
+     return `<section class="col" aria-label="${c}"><h3><span>${c}</span><span class="mut">${l.length}</span></h3>${l.map(r=>`<button class="tcard" data-open="${r.id}"><small>${r.id}${r.type==="Story request"?" · story":""}</small><b>${esc(r.title)}</b><small>${esc(r.client&&!r.client.startsWith("—")?r.client:"Angels")}</small><small>Due ${fmt(r.needed)}${r.round?" · round "+r.round:""}${r.status==="Needs info"?" · needs info":""}</small>${overdue(r)?`<span class="chip c-red">Overdue</span>`:""}</button>`).join("")||`<span class="mut" style="font-size:13px">Nothing here</span>`}</section>`}).join("")}</div>`;
  },
  "Find files"(){
    const list=db.reqs.filter(r=>["Final art","Delivered","Closed"].includes(r.status)&&matches(r));
    return `<div class="card panel" style="margin-bottom:14px"><label><span class="sr">Search all finished PR work</span><input class="search" id="q" type="search" style="width:100%;height:52px;font-size:17px;border:2px solid var(--g)" placeholder="Search finished work by client, programme, title or reference" value="${esc(q)}"></label>
-   <p class="hint" style="margin:10px 0 0">Work from before the Hub is still in the Teams libraries until it’s been sorted.</p></div>${rowsTable(list,["ref","what","cl","st","fmt","fold"])}`;
+   <p class="hint" style="margin:10px 0 0">Only final design work is kept here. Work from before the module is still in the Teams libraries until it’s been sorted.</p></div>${rowsTable(list,["ref","what","cl","st","fmt","fold"])}`;
+ },
+ "Reports"(){
+   const m=today().slice(0,7);
+   const req=db.reqs.filter(r=>(r.trail[0]?.when||"").startsWith(m)).length;
+   const prog=db.reqs.filter(r=>!DONE.includes(r.status)).length;
+   const comp=db.reqs.filter(r=>DONE.includes(r.status)&&r.trail.some(t=>/Delivered|Final approval/.test(t.text)&&t.when.startsWith(m))).length;
+   const od=db.reqs.filter(overdue);
+   const card=(l,n,h)=>`<div class="card stat"><span class="mut">${l}</span><b>${n}</b><span class="hint">${h}</span></div>`;
+   return `<p class="mut" style="margin-top:0">This month: ${new Date().toLocaleDateString("en-ZA",{month:"long",year:"numeric"})}</p>
+   <div class="stats">${card("Requested",req,"New requests this month")}${card("In progress",prog,"All open requests")}${card("Completed",comp,"Delivered this month")}${card("Overdue",od.length,"Past the needed-by date")}</div>
+   <h2 style="font-size:18px;margin:6px 0 12px">Overdue work</h2>${rowsTable(od,["ref","what","by","need","st"])}`;
  },
  "Settings"(){
    const rc=(t,d,p)=>`<section class="card panel"><h2>${t}</h2><p class="mut" style="line-height:21px">${d}</p><b>${p}</b></section>`;
-   return `<div class="grid3">${rc("Designer (external)","B-Inspired Graphic Design: picks up approved briefs, uploads drafts and final art, marks requests delivered. Sees PR requests only.","Bev Mallows · B-Inspired")}
-   ${rc("POPIA check (QMS)","Checks consent is on file for photos and personal information, and that recruitment forms collect only what is needed, before design starts.","Annemarie Mostert · QMS Administrator")}
-   ${rc("Brief approvers","The HOD of the requester’s department approves the brief. HOD Marketing oversees all PR work.","Departmental HODs · HOD Marketing")}</div>
+   return `<div class="grid3">
+   ${rc("Marketing (full access)","Owns the PR procedure and these settings. Signs off every brief for public-facing work and gives final approval. Sends story requests.","Jules Semple · HOD Marketing")}
+   ${rc("Designer (full access)","B-Inspired Graphic Design: designs approved briefs, uploads drafts and final art, marks requests delivered.","Bev Mallows · B-Inspired")}
+   ${rc("View only","Can see requests, the board, finished files and reports, but can’t change anything.","Junior marketing staff")}
+   ${rc("Requesters","Anyone who needs marketing material. Mainly Operations and Programme staff, and the CEO.","All staff")}
+   ${rc("Department approvers","The HOD of the requester’s department approves the brief before it goes to Marketing.","Departmental HODs")}
+   ${rc("Story gathering","PCOs and CLOs interview the EDs using Marketing’s Q&A template and upload the stories and photos.","PCOs · CLOs")}</div>
    <section class="card panel" style="margin-top:18px"><h2>Settings</h2><div class="grid4">
-   <div><span class="mut">Designer lead time</span><br><b>${LEAD} working days</b></div><div><span class="mut">Review reminder after</span><br><b>2 working days</b></div>
-   <div><span class="mut">Unsuccessful applications deleted after</span><br><b>12 months</b></div><div><span class="mut">Close delivered requests after</span><br><b>14 days</b></div></div>
-   <p class="hint">Unsuccessful applications are deleted or de-identified 12 months after selection (POPIA s14). Marketing messages only go to people who opted in (POPIA s69).</p>
+   <div><span class="mut">Briefs due with Marketing</span><br><b>${BRIEF_WEEKS} weeks before needed</b></div><div><span class="mut">Designer production time</span><br><b>${LEAD} working days</b></div>
+   <div><span class="mut">ED stories per programme</span><br><b>2 a month</b></div><div><span class="mut">Review reminder after</span><br><b>2 working days</b></div></div>
+   <p class="hint">Late briefs are flagged to Marketing, not blocked; Marketing decides priorities case by case. Recruitment forms and their QR codes belong to HR (staff, interns) and Operations (programme participants), and RFQs to the RFQ Hub: PR designs the advert only. Consent for photos is captured at onboarding.</p>
    <button class="btn sec" id="reset">Reset demo data</button></section>`;
  }
 };
-const TABS=["My tasks","Requests","Design board","Find files","Settings"];
+const TABS=["My tasks","Requests","Design board","Find files","Reports","Settings"];
 function render(){
   document.getElementById("tabs").innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t===tab}" data-tab="${t}">${t}</button>`).join("");
   document.getElementById("view").innerHTML=V[tab]();
-  const qi=document.getElementById("q"); if(qi){qi.oninput=e=>{q=e.target.value;const p=qi.selectionStart;render();const n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}}
-  const rs=document.getElementById("reset"); if(rs) rs.onclick=()=>{db=seed();save();toast("Demo data reset");render()};
+  document.getElementById("newBtn").style.display=role==="junior"?"none":"";
+  const qi=document.getElementById("q");if(qi){qi.oninput=e=>{q=e.target.value;const p=qi.selectionStart;render();const n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}}
+  const rs=document.getElementById("reset");if(rs)rs.onclick=()=>{db=seed();save();toast("Demo data reset");render()};
 }
 
 /* ---------- Ticket ---------- */
 const dlg=document.getElementById("dlg");
 function openTicket(id){
-  const r=db.reqs.find(x=>x.id===id); if(!r) return;
-  const acts=actionsFor(r);
+  const r=db.reqs.find(x=>x.id===id);if(!r)return;
+  const acts=actionsFor(r), story=r.type==="Story request";
+  const filed=["Final art","Delivered","Closed"].includes(r.status);
   dlg.innerHTML=`<div class="mh"><div><h2>${esc(r.id)} · ${esc(r.kind)}</h2><div class="mut">${esc(r.title)} · ${esc(r.requester)}</div></div><button class="x" aria-label="Close" data-close>×</button></div>
-  <div class="mb"><div>${chip(r.status)}${r.round?` <span class="mut">· round ${r.round}</span>`:""}</div>
+  <div class="mb"><div>${chip(r.status)}${r.round?` <span class="mut">· round ${r.round}</span>`:""}${overdue(r)?` <span class="chip c-red">Overdue</span>`:""}</div>
   <div class="kv"><span>Client and programme</span><span>${esc([r.client,r.programme].filter(Boolean).join(" · "))}</span>
   <span>Department</span><span>${esc(r.dept)}</span><span>Needed by</span><span>${fmt(r.needed)}</span>
-  <span>Formats</span><span>${esc((r.formats||[]).join(" · "))}${r.header?" · header image":""}${r.qr?" · QR code":""}</span>
-  <span>Photos of people</span><span>${r.photos?"Yes · consent: "+esc(r.consent||"—"):"No"}</span>
-  <span>Folder</span><span>${["Final art","Delivered","Closed"].includes(r.status)?"📁 "+esc(r.folder):`<span class="mut">Created when the draft is approved: ${esc(r.folder)}</span>`}</span></div>
+  ${story?`<span>Stories</span><span>${r.eds||2} EDs · gathered by ${esc(r.assignee||"PCO/CLO")}</span><span>For</span><span>${esc((r.uses||[]).join(" · "))}</span>`
+   :`<span>Formats</span><span>${esc((r.formats||[]).join(" · "))} · header image</span><span>Sizes</span><span>${esc((r.sizes||[]).join(" · ")||"—")}</span>${r.qr?`<span>QR code</span><span>${esc(r.qr)}</span>`:""}${r.notes?`<span>Notes</span><span>${esc(r.notes)}</span>`:""}`}
+  <span>Folder</span><span>${filed?"📁 "+esc(r.folder):`<span class="mut">Created at final approval: ${esc(r.folder)}</span>`}</span></div>
   <div><h3 style="margin:0 0 10px;font-size:16px">Trail</h3><ul class="trail">${r.trail.map(t=>`<li><span class="dot" aria-hidden="true">✓</span><div><b>${esc(t.text)} · ${esc(t.by)} · ${fmt(t.when)}</b>${t.note?`<div class="mut">${esc(t.note)}</div>`:""}</div></li>`).join("")}</ul></div>
   ${r.comments.length?`<div><h3 style="margin:0 0 10px;font-size:16px">Comments</h3>${r.comments.map(c=>`<p style="margin:0 0 8px"><b>${esc(c.by)}</b> <span class="mut">${fmt(c.when)}</span><br>${esc(c.text)}</p>`).join("")}</div>`:""}
-  <label class="f"><span>Comment</span><textarea id="cm" rows="3" placeholder="Everyone on this request is emailed. Replaces the Teams chat."></textarea></label></div>
-  <div class="mf"><button class="btn sec" id="addc">Add comment</button>${acts.map(([l,w])=>`<button class="btn ${/Return|changes/.test(l)?"warn":""}" data-act="${w}">${l}</button>`).join("")}</div>`;
-  dlg.querySelector("#addc").onclick=()=>{const v=dlg.querySelector("#cm").value.trim();if(!v)return;r.comments.push({by:me().name,when:today(),text:v});save();openTicket(id);toast("Comment added · everyone emailed")};
+  ${role==="junior"?"":`<label class="f"><span>Comment</span><textarea id="cm" rows="3" placeholder="Everyone on this request is emailed. Replaces the Teams chat."></textarea></label>`}</div>
+  ${role==="junior"?"":`<div class="mf"><button class="btn sec" id="addc">Add comment</button>${acts.map(([l,w])=>`<button class="btn ${/Return|changes/.test(l)?"warn":w==="guest"||w==="clientok"?"sec":""}" data-act="${w}">${l}</button>`).join("")}</div>`}`;
+  const ac=dlg.querySelector("#addc");
+  if(ac) ac.onclick=()=>{const v=dlg.querySelector("#cm").value.trim();if(!v)return;r.comments.push({by:me().name,when:today(),text:v});save();openTicket(id);toast("Comment added · everyone emailed")};
   dlg.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const w=b.dataset.act;const c=dlg.querySelector("#cm").value.trim();
     if((w==="changes"||w==="return")&&!c){dlg.querySelector("#cm").focus();toast("Say what needs to change in the comment box");return}act(r,w,c)});
   if(!dlg.open) dlg.showModal();
@@ -267,97 +303,79 @@ function openTicket(id){
 
 /* ---------- New request ---------- */
 function picker(){
-  dlg.innerHTML=`<div class="mh"><div><h2>What do you need from PR?</h2><div class="mut">Each kind asks only for what the designer needs for that job.</div></div><button class="x" aria-label="Close" data-close>×</button></div>
+  const mk=role==="marketing";
+  dlg.innerHTML=`<div class="mh"><div><h2>What do you need from PR?</h2><div class="mut">PR focuses on design work and marketing.</div></div><button class="x" aria-label="Close" data-close>×</button></div>
   <div class="mb">
-   <button class="pick" data-kind="Design brief"><b>Design brief</b><span class="mut">Adverts, flyers, posters, recruitment forms, RFQ adverts, newsletters and Angels collateral.</span><span class="hint">Replaces the Graphic Design Briefing Template and PRB-FRM-001</span></button>
-   <button class="pick" data-kind="Good news story"><b>Client good news story</b><span class="mut">A story for a client’s quarterly report: highlights, a quote, stats, monthly summaries and photos.</span><span class="hint">Replaces the Client Good News Briefing Form</span></button>
-   <button class="pick" data-kind="Story request"><b>Entrepreneur story request</b><span class="mut">Get a link to send to two entrepreneurs for newsletter and social media articles.</span><span class="hint">Replaces the SM Feedback Request forms</span></button>
+   <button class="pick" data-kind="Design brief"><b>Design brief</b><span class="mut">Adverts, flyers, posters, social media and LinkedIn posts, newsletters, client quarterly reports (GNS) and Angels collateral.</span><span class="hint">Replaces the Graphic Design Briefing Template, PRB-FRM-001 and the Good News Briefing Form</span></button>
+   ${mk?`<button class="pick" data-kind="Story request"><b>Story request</b><span class="mut">Ask a programme’s PCO or CLO for ED stories and photos (2 EDs a month per programme) for the GNS, newsletter and social media.</span><span class="hint">Replaces the SM Feedback Request forms</span></button>`
+   :`<div class="note">Story requests for ED stories are sent by Marketing to the programme’s PCO or CLO.</div>`}
   </div>`;
   dlg.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>form(b.dataset.kind));
   if(!dlg.open) dlg.showModal();
 }
 const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
 const F=(l,ctrl,h="",full=false)=>`<label class="f${full?" full":""}"><span>${l}</span>${ctrl}${h?`<span class="hint">${h}</span>`:""}</label>`;
+const G=(l,ctrl,h="")=>`<div class="f full"><span style="font-weight:600">${l}</span>${ctrl}${h?`<span class="hint">${h}</span>`:""}</div>`;
 const chk=(name,items,on=[])=>`<div class="checks">${items.map(i=>`<label><input type="checkbox" name="${name}" value="${esc(i)}"${on.includes(i)?" checked":""}>${esc(i)}</label>`).join("")}</div>`;
 function form(type){
-  const design=type==="Design brief", gn=type==="Good news story", story=type==="Story request";
-  dlg.innerHTML=`<form id="nf" novalidate><div class="mh"><div><h2>${design?"New design brief":gn?"Client good news story":"Entrepreneur story request"}</h2><div class="mut">Goes to your HOD for approval, then to the POPIA check, then to the designer.</div></div><button type="button" class="x" aria-label="Close" data-close>×</button></div>
+  const story=type==="Story request";
+  dlg.innerHTML=`<form id="nf" novalidate><div class="mh"><div><h2>${story?"New story request":"New design brief"}</h2><div class="mut">${story?"Goes to the programme’s HOD, then to the PCO or CLO to gather the stories.":"Goes to your HOD, then to Marketing for sign-off, then to the designer."}</div></div><button type="button" class="x" aria-label="Close" data-close>×</button></div>
   <div class="mb">
    <fieldset><legend>The request</legend>
-    ${design?F("Kind of request",`<select name="kind" id="kind">${opt(KINDS)}</select>`):""}
+    ${story?"":F("Kind of request",`<select name="kind" id="kind">${opt(KINDS)}</select>`)}
     ${F("Client",`<select name="client">${opt(CLIENTS)}</select>`,"From the Clients list, so folder names never get mistyped")}
     ${F("Programme",`<select name="programme">${opt(PROGS)}</select>`)}
-    ${F("Your department",`<select name="dept">${opt(["Training & Development","Operations","Reports","HR","Finance","Marketing","CEO’s office"])}</select>`)}
-    ${F("Short title *",`<input name="title" required placeholder="${story?"e.g. Smart Agri Hub training stories":"e.g. Y4C Cohort 3 recruitment flyer"}">`,"Used in the folder and file names",true)}
-    ${F(gn?"Client report needed by *":"Needed by *",`<input type="date" name="needed" required>`)}
-    ${design?F("Draft for approval by",`<input type="date" name="draft">`):""}
+    ${story?F("PCO or CLO who gathers the stories",`<select name="assignee">${opt(["Abongile","Lenuchca Everson"])}</select>`):F("Your department",`<select name="dept">${opt(["Training & Development","Operations","Reports","HR","Finance","Marketing","CEO’s office"])}</select>`)}
+    ${F("Short title *",`<input name="title" required placeholder="${story?"e.g. Smart Agri Hub January ED stories":"e.g. Y4C Cohort 3 recruitment flyer"}">`,"Used in the folder and file names",true)}
+    ${F("Needed by *",`<input type="date" name="needed" required>`)}
+    ${story?F("Number of EDs",`<input type="number" name="eds" value="2" min="1">`):F("Draft for approval by",`<input type="date" name="draft">`)}
     <div class="note amber full" id="leadnote" hidden></div>
    </fieldset>
-   ${design?`<fieldset><legend>Format</legend>
-    ${F("Where will it be used?",chk("formats",["Print","Social media","WhatsApp","Email","Website"],["Social media"]),"",true)}
-    ${F("Size",`<select name="size">${opt(["A4","A5","A3","DL","1080 × 1080 square","Pull-up banner","Other"])}</select>`)}
-    ${F("Header design image",chk("header",["Included with every advert"],["Included with every advert"]),"Bev designs a matching header with each advert")}
+   ${story?`<fieldset><legend>Stories</legend>
+    ${G("The stories are for",chk("uses",["Client quarterly report (GNS)","Newsletter","Social media","LinkedIn"],["Client quarterly report (GNS)","Social media"]))}
+    ${F("Training, workshop or event",`<input name="copy" placeholder="e.g. Smart Agri Hub mentoring, January">`,"",true)}
+    <div class="note full">The PCO or CLO gets Marketing’s Q&A template to use with the EDs. Consent was signed at onboarding.</div>
+   </fieldset>`:`<fieldset><legend>Format</legend>
+    ${G("Where will it be used?",chk("formats",["Print","Social media","LinkedIn","WhatsApp","Email","Website","Other"],["Social media"]))}
+    ${G("Sizes",chk("sizes",["A4","A5","A3","DL","1080 × 1080 square","Pull-up banner","Other"],["A4"]),"Tick all the sizes you need")}
+    <div class="note full">Every advert comes with a matching header design image.</div>
    </fieldset>
    <fieldset><legend>Content</legend>
     ${F("Heading and catch-phrase *",`<input name="heading" required>`,"",true)}
     ${F("Body copy *",`<textarea name="copy" rows="4" required placeholder="Paste the exact wording. The designer designs it; she doesn’t write it."></textarea>`,"",true)}
     ${F("Dates, times and venue",`<input name="venue">`)}${F("How to apply or register",`<input name="apply">`)}
-    ${F("Logos needed",chk("logos",["Angels logo","Client logo and CI"],["Angels logo"]),"",true)}
+    ${G("Logos needed",chk("logos",["Angels logo","Client logo and CI"],["Angels logo"]),"Client CI will come from the Media Management module")}
+    ${F("Photos",`<input type="file" name="photos" multiple>`,"Original camera files where possible. Consent is captured at onboarding.",true)}
+    ${F("Notes and instructions",`<textarea name="notes" rows="3" placeholder="Anything else the designer should know"></textarea>`,"",true)}
    </fieldset>
-   <fieldset id="qrbox"><legend>QR code and short link</legend>
-    <div class="note full">Added automatically to every recruitment and RFQ advert.</div>
-    ${F("The QR code opens",`<input name="qrurl" placeholder="Angels application form, or the RFQ Hub link">`,"",true)}
-    ${F("Stop working on",`<input type="date" name="qrend">`,"Defaults to the closing date")}
-    ${F("Count scans",`<select name="scans"><option>Yes</option><option>No</option></select>`)}
-   </fieldset>
-   <fieldset id="rfqbox"><legend>RFQ advert</legend>
-    ${F("Service needed",`<select name="service">${opt(["Catering","Transport","Venue","Other"])}</select>`)}${F("Quotes close on",`<input type="date" name="rfqclose">`)}
-    ${F("Where suppliers send quotes",`<input name="rfqlink" placeholder="RFQ Hub link or email">`,"Quotes are handled in the RFQ Hub, not in PR",true)}
-   </fieldset>
-   <fieldset id="recbox"><legend>Recruitment form</legend>
-    ${F("Personal information to collect",chk("pi",["Name","ID number","Contact details","CV upload","Qualifications"],["Name","Contact details"]),"Only ask for what you need. Applications stay in the Angels system, never Google Forms. Unsuccessful applications are deleted after 12 months.",true)}
-    ${F("Marketing consent",chk("mk",["Add a separate, unticked “Send me Angels news” box"],["Add a separate, unticked “Send me Angels news” box"]),"POPIA s69: only people who tick it get newsletters, email or WhatsApp news",true)}
-   </fieldset>`:""}
-   ${gn?`<fieldset><legend>The story</legend>
-    ${F("Quarter",`<select name="quarter">${opt(["Q3 Sep–Nov 2026","Q4 Dec 2026–Feb 2027"])}</select>`)}
-    ${F("Programme highlights this quarter *",`<textarea name="copy" rows="4" required placeholder="Training or mentoring sessions, an ED’s progress, asset deliveries…"></textarea>`,"",true)}
-    ${F("Quote from an ED or mentor",`<textarea name="quote" rows="2"></textarea>`)}${F("Stats to include",`<textarea name="stats" rows="2"></textarea>`)}
-    ${F("Month 1 summary",`<textarea rows="2"></textarea>`,"",true)}${F("Month 2 summary",`<textarea rows="2"></textarea>`,"",true)}${F("Month 3 summary",`<textarea rows="2"></textarea>`,"",true)}
-   </fieldset>`:""}
-   ${story?`<fieldset><legend>Story link</legend>
-    ${F("Training, workshop or event",`<input name="copy" required placeholder="e.g. Smart Agri Hub training, 14 Nov 2026">`,"",true)}
-    <div class="note full">After submitting you get a link to send to two entrepreneurs (or fill in during a phone interview). Their answers, photos and consent come straight back into this request.</div>
-   </fieldset>`:""}
-   ${story?"":`<fieldset><legend>Photos and people</legend>
-    ${F("Does this include photos of people who can be identified?",`<select name="photos" id="photos"><option value="">Choose…</option><option>Yes</option><option>No</option></select>`,"",true)}
-    <div class="full" id="consentbox" hidden style="display:contents">
-     ${F("Consent obtained by *",`<input name="cby">`)}${F("Consent date *",`<input type="date" name="cdate">`)}
-     ${F("Consent covers *",chk("cscope",["Social media","Print","Newsletter","All platforms"]),"",true)}
-    </div></fieldset>`}
-   <label style="display:flex;gap:10px;align-items:flex-start;line-height:22px"><input type="checkbox" name="declare" required> I confirm the information is correct and any personal information and photos were obtained with consent, in line with Angels’ QMS, POPIA and branding requirements.</label>
+   <fieldset id="qrbox"><legend>QR code</legend>
+    <div class="note full">Recruitment forms and their QR codes are made by HR (staff, interns) or Operations (programme participants); RFQ links come from the RFQ Hub. Upload the code here so the designer can place it.</div>
+    ${F("Upload the QR code",`<input type="file" name="qrfile" accept="image/*">`)}${F("The link it opens",`<input name="qrlink" placeholder="Application form or RFQ Hub link">`)}
+    ${F("Closing date",`<input type="date" name="close">`)}
+   </fieldset>`}
+   <label style="display:flex;gap:10px;align-items:flex-start;line-height:22px"><input type="checkbox" name="declare" required> I confirm the information is correct and my department has agreed to this request.</label>
    <div class="err" id="err" role="alert"></div>
   </div>
-  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button class="btn" type="submit">Submit for HOD approval</button></div></form>`;
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button class="btn" type="submit">${story?"Send for HOD approval":"Submit for HOD approval"}</button></div></form>`;
   const f=dlg.querySelector("#nf");
-  const sync=()=>{const k=f.kind?.value||"";
-    const show=(id,on)=>{const el=f.querySelector(id);if(el)el.style.display=on?"":"none"};
-    show("#qrbox",/Recruitment|RFQ/.test(k));show("#rfqbox",/RFQ/.test(k));show("#recbox",/Recruitment/.test(k));
-    const cb=f.querySelector("#consentbox");if(cb)cb.style.display=f.photos?.value==="Yes"?"contents":"none";
-    const n=f.querySelector("#leadnote"),d=(f.draft&&f.draft.value)||f.needed.value;
-    if(d){const w=workdays(today(),d);n.hidden=w>=LEAD;n.textContent=`Only ${w} working days away. The designer needs ${LEAD}; this will be flagged to the PR team.`}else n.hidden=true;};
-  f.addEventListener("change",sync);sync();
-  f.onsubmit=e=>{e.preventDefault();const fd=new FormData(f),g=k=>(fd.get(k)||"").trim();
-    const miss=[];if(!g("title"))miss.push("short title");if(!g("needed"))miss.push("needed-by date");if(!g("copy"))miss.push(design?"body copy":gn?"highlights":"training or event");
-    if(design&&!g("heading"))miss.push("heading");
-    if(!story&&!g("photos"))miss.push("photos question");
-    if(g("photos")==="Yes"&&(!g("cby")||!g("cdate")||!fd.getAll("cscope").length))miss.push("consent details");
-    if(!fd.get("declare"))miss.push("declaration");
+  const sync=()=>{const k=f.kind?.value||"";const qb=f.querySelector("#qrbox");if(qb)qb.style.display=/Recruitment|RFQ/.test(k)?"":"none";
+    const n=f.querySelector("#leadnote"),need=f.needed.value,draft=f.draft?.value;const msgs=[];
+    if(need&&!story){const wk=Math.floor(daysBetween(today(),need)/7);if(wk<BRIEF_WEEKS)msgs.push(`This brief is ${wk} week${wk===1?"":"s"} before it’s needed. Marketing asks for ${BRIEF_WEEKS} weeks, so it will be flagged as late.`)}
+    if(draft){const w=workdays(today(),draft);if(w<LEAD)msgs.push(`The draft date is only ${w} working days away; the designer needs ${LEAD}.`)}
+    n.hidden=!msgs.length;n.textContent=msgs.join(" ");};
+  f.addEventListener("change",sync);f.addEventListener("input",sync);sync();
+  f.onsubmit=e=>{e.preventDefault();const fd=new FormData(f),g=k=>(typeof fd.get(k)==="string"?fd.get(k):"").trim();
+    const miss=[];if(!g("title"))miss.push("short title");if(!g("needed"))miss.push("needed-by date");
+    if(!story){if(!g("heading"))miss.push("heading");if(!g("copy"))miss.push("body copy");}
+    if(!fd.get("declare"))miss.push("confirmation");
     if(miss.length){f.querySelector("#err").textContent="Still needed: "+miss.join(", ")+".";return}
     const id=`PR-${new Date().getFullYear()}-${String(db.next++).padStart(4,"0")}`;
-    const r={id,type,kind:design?g("kind"):gn?"Client report content":"Entrepreneur story request",title:g("title"),client:g("client"),programme:g("programme"),requester:me().name,dept:g("dept"),needed:g("needed"),
-      status:"HOD approval",round:0,formats:fd.getAll("formats"),header:!!fd.get("header"),qr:design&&/Recruitment|RFQ/.test(g("kind")),photos:g("photos")==="Yes",consent:fd.getAll("cscope").join(", "),
-      trail:[{when:today(),by:me().name,text:"Submitted",note:"HOD emailed"+(story?" · story link created":"")}],comments:[]};
-    r.folder=folder(r);db.reqs.unshift(r);save();dlg.close();tab="Requests";filt="Open";render();toast(id+" submitted · HOD emailed");};
+    const wk=Math.floor(daysBetween(today(),g("needed"))/7);
+    const r={id,type,kind:story?"Story request":g("kind"),title:g("title"),client:g("client"),programme:g("programme"),requester:me().name,dept:story?"Marketing":g("dept"),needed:g("needed"),
+      status:"HOD approval",round:0,formats:fd.getAll("formats"),sizes:fd.getAll("sizes"),uses:fd.getAll("uses"),eds:+g("eds")||2,assignee:g("assignee"),notes:g("notes"),
+      qr:!story&&/Recruitment|RFQ/.test(g("kind"))?(fd.get("qrfile")?.name?"QR code uploaded":"QR code to follow")+(g("qrlink")?" · opens "+g("qrlink"):""):"",
+      trail:[{when:today(),by:me().name,text:story?"Story request sent":"Submitted",note:"HOD emailed"+(!story&&wk<BRIEF_WEEKS?` · late brief: ${wk} weeks before it’s needed`:"")}],comments:[]};
+    r.folder=folder(r);db.reqs.unshift(r);save();dlg.close();tab="Requests";filt="Open";render();toast(id+" sent · HOD emailed");};
 }
 
 /* ---------- Wiring ---------- */
@@ -373,7 +391,7 @@ dlg.addEventListener("close",()=>render());
 document.getElementById("newBtn").onclick=picker;
 const rs=document.getElementById("role");
 rs.innerHTML=ROLES.map(r=>`<option value="${r.id}">${esc(r.name)} — ${esc(r.title)}</option>`).join("");rs.value=role;
-rs.onchange=()=>{role=rs.value;document.getElementById("av").textContent=me().ini;render()};
+rs.onchange=()=>{role=rs.value;document.getElementById("av").textContent=me().ini;if(role==="junior"&&tab==="My tasks")tab="Requests";render()};
 document.getElementById("av").textContent=me().ini;
 render();
 </script>

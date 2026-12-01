@@ -1,12 +1,12 @@
 # PR & Design module: Angels NPO Management System
 
-**Working prototype for discussion**
-For: Brent (Head of Operations and Systems) and Julianna (HOD Marketing)
+**Working prototype, version 2 (after Marketing's feedback)**
+For: Brent (Head of Operations and Systems) and Jules Semple (HOD Marketing)
 Prepared by: Annemarie Mostert, QMS Administrator
-Date: 27 November 2026
-Status: Prototype with sample data. Not connected to Supabase, email or SharePoint yet.
+Date: 1 December 2026
+Status: Prototype with sample data. Not connected to Supabase, email or SharePoint yet. Planned to go live with the other modules in early 2027.
 
-**Live prototype:** `https://<github-account>.github.io/Angels_PR_Design/` (see *Publishing on GitHub Pages* below)
+**Live prototype:** `https://<github-account>.github.io/Angels_PR_Design/` (see *Publishing on GitHub Pages*)
 
 ---
 
@@ -15,83 +15,100 @@ Status: Prototype with sample data. Not connected to Supabase, email or SharePoi
 | Today | With the module |
 |---|---|
 | PR requests come in as Teams chat messages. There is no form, no reference number and no record of who asked for what. | Every request starts from one form in the NPO System and gets a reference number, e.g. **PR-2026-0127**. |
-| Bev has to chase people for dates, sizes, copy, logos, venues, photos and consent. | Required fields mean a brief can't be submitted half done. The HOD checks it before it reaches Bev. |
-| Approvals are a thumbs-up in a chat that scrolls away. | Every decision (approve, changes requested, reject) is logged with a name, a date and the draft round. |
-| Files land wherever there's space: loose files, five different archive folder names, duplicates. | Each request gets one folder, `[Ref]_[Title]`, in the right library, created when the draft is approved. |
-| The CEO can't find anything. | **Find files** searches all finished work by client, programme, title or reference, with a link to the folder. |
+| Bev has to chase people for dates, sizes, copy and logos. | Required fields mean a brief can't be submitted half done. |
+| Approvals are a thumbs-up in a chat that scrolls away. | Every decision is logged with a name, a date and the draft round. |
+| Files land wherever there's space. | Each request gets one folder, `[Ref]_[Title]`, in the right library. Only final design work is kept. |
+| The CEO can't find anything. | **Find files** searches all finished work by client, programme, title or reference. |
 
-It follows the same ticket pattern as the **Asset Management** module (tabs, a request table, a pop-up with a trail, and roles in Settings), so staff already know how it works.
+The module follows the same ticket pattern as **Asset Management**: tabs, a request table, a pop-up with a trail, and roles in Settings.
 
----
-
-## 2. Three kinds of request
-
-Staff choose one when they click **+ New PR request**:
-
-1. **Design brief.** This covers adverts, flyers, posters, recruitment forms, RFQ adverts (catering, transport, venue), newsletters and Angels collateral. It replaces the *Graphic Design Briefing Template* and *PRB-FRM-001*.
-   - Every advert comes with a **header design image**.
-   - **Recruitment and RFQ adverts get a QR code and short link automatically.** For recruitment it opens the Angels application form. For an RFQ it opens the RFQ Hub link, and it stops working on the closing date.
-2. **Client good news story.** A story for a client's quarterly report: highlights, a quote, stats, the three monthly report summaries and numbered photos. It replaces the *Client Good News Briefing Form*. The date it's due with Bev is worked out as 5 working days before the report date.
-3. **Entrepreneur story request.** This creates a link to send to two entrepreneurs, or to fill in during a phone interview. Their answers, photos and consent come straight back into the request. It replaces the *SM Feedback Request* forms.
+**Scope:** PR focuses on design work and marketing only.
+- Recruitment forms and their QR codes belong to **HR** (staff, interns) and **Operations** (programme participants). Each runs its own recruitment forms and QR generation per recruitment.
+- RFQs belong to the **RFQ Hub**.
+- For recruitment and RFQ adverts, PR designs the advert only. The requester uploads the QR code for the designer to place.
 
 ---
 
-## 3. The workflow
+## 2. Changes in version 2 (from Jules's feedback, 1 December 2026)
 
+| # | Change |
+|---|---|
+| 1 | **Marketing sign-off** for all public-facing work, both at brief stage and at final approval. |
+| 2 | **Client review:** a client review link lets a client view a draft and comment without a login. A version the client approved outside the system can be uploaded. |
+| 3 | **8-week brief lead time:** briefs are due with Marketing 8 weeks before they're needed. Late briefs are flagged, not blocked. The designer's 5 working days still applies to drafts. |
+| 4 | **Priorities:** requests are handled in the order received, and Marketing decides priorities case by case. |
+| 5 | **Formats:** LinkedIn and Other added. Sizes are now tick boxes, so several sizes can be chosen. |
+| 6 | **Notes and instructions** box added. The system enforces no brand rules. Client CI will come from the separate Media Management module. |
+| 7 | **Consent section removed:** consent is captured at onboarding for every programme participant and stored in the system. |
+| 8 | **Recruitment form section removed:** applications belong to HR and Operations. There is now a QR code upload instead of an auto-generated code. |
+| 9 | **Stories merged:** the good news story (GNS) and entrepreneur story request are now one **Story request**. Marketing sends it, the HOD approves it, the PCO or CLO gathers the stories, and Marketing approves them. |
+| 10 | **Client quarterly reports (GNS):** these are now a design brief kind. |
+| 11 | **Reports tab:** requested, in progress, completed and overdue work for the month. |
+| 12 | **Access:** Jules and Bev have full access, junior marketing staff can view only, and anyone can request. |
+| 13 | **No posting schedule:** each request carries its own deadline, and only the final design work is kept. |
+| 14 | **POPIA check stage removed** from the workflow. |
+
+---
+
+## 3. Two kinds of request
+
+1. **Design brief.** This covers adverts, flyers, posters, social media and LinkedIn posts, newsletters, client quarterly reports (GNS), recruitment and RFQ adverts, and Angels collateral. Every advert comes with a matching **header design image**.
+2. **Story request (Marketing only).** Marketing asks a programme's PCO or CLO for ED stories and photos, two EDs a month per programme, for the GNS, the newsletter and social media. The PCO or CLO uses Marketing's Q&A template.
+
+---
+
+## 4. The workflow
+
+**Design brief**
 ```
-Submitted → HOD approval → POPIA check → In design → Draft review ⇄ Changes requested → Final art → Delivered → Closed
-                ↓                ↓
-          Needs info (back to requester)
+Submitted → HOD approval → Marketing sign-off → In design → Draft review ⇄ Changes requested
+          → Marketing final approval → Final art → Delivered → Closed
 ```
 
-| Stage | Who acts | What happens |
-|---|---|---|
-| HOD approval | HOD of the requester's department | Approve the brief, or return it for more information |
-| POPIA check | QMS Administrator | Checks that consent is on file for photos and personal information, and that recruitment forms collect only what is needed |
-| In design / Changes requested | Designer (Bev Mallows, B-Inspired) | Uploads a draft, with rounds 1, 2, 3 and so on |
-| Draft review | Requester or HOD | Approves the draft or requests changes (a comment is required) |
-| Final art | Designer | Uploads the final files (print PDF, social media, WhatsApp, header) and marks the request delivered |
-| Delivered → Closed | Requester | Receives the folder link and closes the request |
+**Story request**
+```
+Marketing request → HOD approval → PCO/CLO gathers and uploads → Marketing final approval → Delivered
+```
+
+| Stage | Who acts |
+|---|---|
+| HOD approval | HOD of the requester's department (approve, or return for more information) |
+| Marketing sign-off | HOD Marketing |
+| In design / Changes requested | Designer (Bev Mallows, B-Inspired) |
+| Draft review | Requester or HOD. The client can comment through the review link. |
+| Final approval | HOD Marketing. The folder is created at this point. |
+| Final art → Delivered | Designer uploads the final files and marks the request delivered |
+| Closed | Requester or Marketing |
 
 Every step is added to the request's **trail**, and the next person is emailed.
 
 ---
 
-## 4. Trying the prototype
+## 5. Trying the prototype
 
-Use **Viewing as** (top right) to switch between roles. A quick run-through:
+Use **Viewing as** (top right) to switch roles:
 
-1. **Abongile (PCO):** click *+ New PR request* → *Design brief* → set the kind to *RFQ advert*. The RFQ and QR code sections appear. Try submitting with fields empty to see the checks.
-2. **HOD Training & Development:** open *My tasks* → open the request → **Approve brief**.
-3. **Annemarie (QMS):** *My tasks* → **POPIA check passed**.
-4. **Bev Mallows (Designer):** *Design board* → open the card → **Upload draft 1**.
-5. **Abongile:** **Request changes** with a comment, or **Approve draft**. The folder is created at this point.
-6. **Bev:** **Mark delivered**. Then, as **Lizelle (CEO)**: *Find files* → search "Scatec".
+1. **Abongile (PCO):** *+ New PR request* → *Design brief*. Set the kind to *Recruitment advert* or *RFQ advert* to see the QR upload. Pick a needed-by date less than 8 weeks away to see the late-brief warning.
+2. **HOD Training & Development:** *My tasks* → **Approve**.
+3. **Jules Semple (Marketing):** **Sign off brief**. Then, as **Bev Mallows**: **Upload draft 1**.
+4. **Abongile:** **Send client review link**, **Request changes** (a comment is required) or **Approve draft**.
+5. **Jules:** **Final approval**. Then **Bev:** **Mark delivered**.
+6. **Jules:** *+ New PR request* → **Story request**. Then check the **Reports** tab.
+7. **Junior marketing:** view only, with no buttons.
 
-*Settings → Reset demo data* puts the sample requests back. Data is kept only in your own browser.
-
----
-
-## 5. Decisions for Brent and Julianna
-
-1. **Who owns the module day to day?** Is HOD Marketing the overall owner? Does Marketing approve all public-facing work, or only work from departments with no HOD?
-2. **Who approves briefs** for each department, and does Marketing approve again at draft review?
-3. **Bev's access:** she is external (B-Inspired). She needs a login that sees PR requests only, and Angels needs a **POPIA operator agreement** (s21) with B-Inspired.
-4. **Where final files live:** keep them in the Teams/SharePoint libraries with each request linking to its folder (recommended), or store them in Supabase.
-5. **Folder routing:** Angels has no *Campaigns* folder (it has *Collateral* and *Events*). Should a client request go to `Clients / [Code] / [Programme] / [Ref]_[Title]`, as Seriti G is organised by programme?
-6. **Client codes:** build the dropdown from the *Clients Legend* tab, and mark old codes Inactive.
-7. **Short link and QR domain:** which domain will the QR codes use?
-8. **Cut-over date:** from which date are chat requests no longer accepted ("no brief, no work")?
-9. **Clean-up of the existing libraries:** one archive folder name, and no loose files at library roots.
+*Settings → Reset demo data* restores the sample requests. Data is kept only in your own browser.
 
 ---
 
-## 6. POPIA rules built in
+## 6. Still open
 
-- **Consent:** photos of identifiable people can't go to design until consent (who obtained it, the date and what it covers) is recorded.
-- **Recruitment applications:** these are stored in the Angels system only, never Google Forms. Unsuccessful applications are deleted or de-identified **12 months after selection** (s14). Counts are kept for reports without names. *Period to be confirmed by the Information Officer.*
-- **Marketing consent:** recruitment and story forms carry a separate, **unticked** "Send me Angels news" box. Only people who tick it receive newsletters, email or WhatsApp news (s69 and the Information Regulator's direct-marketing guidance).
-- **Withdrawing consent:** entrepreneurs are told they can withdraw it at any time by emailing pr@angelsinc.co.za.
+1. **Automatic brief reminders:** reminders sent 6 to 8 weeks ahead from programme timelines (e.g. an RFQ brief 8 weeks before the RFQ opens). This needs programme timelines in the NPO System first.
+2. **Automatic monthly story requests:** one per programme, generated from the timeline.
+3. **Media Management module:** client CI and media library. Jules is drafting the outline.
+4. **Bev's own feedback:** still to come.
+5. **Folder routing:** Angels has no *Campaigns* folder. Should client work go to `Clients / [Code] / [Programme] / [Ref]_[Title]`?
+6. **POPIA operator agreement with B-Inspired (s21):** to be confirmed.
+7. **Cut-over date:** chat requests stop when the system goes live in early 2027.
 
 ---
 
@@ -101,31 +118,25 @@ Use **Viewing as** (top right) to switch between roles. A quick run-through:
 
 | Table | Key fields |
 |---|---|
-| `pr_requests` | ref, type, kind, title, client_code, programme, requester_id, department, needed_by, draft_by, status, round, formats[], header_image, qr_url, qr_expires, photos_of_people, consent_by, consent_date, consent_scope[], folder_path, created_at |
+| `pr_requests` | ref, type (design / story), kind, title, client_code, programme, requester_id, department, needed_by, draft_by, late_flag, status, round, formats[], sizes[], notes, qr_file, qr_link, close_date, assignee_id (stories), eds_count, uses[], folder_path, created_at |
 | `pr_trail` | request_ref, at, by_user, action, note (append-only) |
 | `pr_comments` | request_ref, at, by_user, text |
-| `pr_story_responses` | request_ref, token, name, contact, business, answers, photo_links, consent_publish, consent_marketing, submitted_at |
+| `pr_guest_links` | request_ref, token, expires_at, client_comments |
 | `clients` | client_code, client_name, active |
-| `pr_settings` | designer_lead_days (5), review_reminder_days (2), applicant_retention_months (12), close_after_days (14) |
+| `pr_settings` | brief_lead_weeks (8), designer_lead_days (5), stories_per_programme_month (2), review_reminder_days (2) |
 
-**Notifications (Resend):** HOD on submission; QMS on approval; designer after the POPIA check; requester on each draft; designer on changes requested; requester on delivery; a reminder after 2 working days at draft review.
+**Roles:** Marketing (full access), Designer (full access), Junior marketing (view only), Requester (all staff), Department HOD (approves their department's briefs), PCO/CLO (story gathering).
 
-**Folder routing:** a client is set → `Clients / [Client] / [Ref]_[Title]`. Otherwise the kind decides: CSI → `Angels CSI / [School]`, events → `Angels / Events`, newsletter → `Newsletters`, annual report → `Annual Report (AGM)`, brand assets → `Angels / CI Documents`, everything else → `Angels / Campaigns`. **See decision 5.**
+**Notifications (Resend):** HOD on submission; Marketing after HOD approval; designer after sign-off; requester on each draft; designer on changes requested; Marketing for final approval; requester on delivery; a reminder after 2 working days at draft review.
 
-**Lead time:** a draft date less than 5 working days away is flagged to PR, not blocked.
+**Folder routing:** a client is set → `Clients / [Client] / [Ref]_[Title]`. Otherwise the kind decides: CSI → `Angels CSI / [School]`, events → `Angels / Events`, newsletter → `Newsletters`, annual report → `Annual Report (AGM)`, brand assets → `Angels / CI Documents`, everything else → `Angels / Campaigns`. **See open item 5.**
 
 ---
 
 ## 8. Publishing on GitHub Pages
 
-This follows the same setup as Angels PERSAL:
-
-1. Create a new repository named **Angels_PR_Design** in the same GitHub account.
-2. Upload `index.html`, `README.md` and `.nojekyll`. (`.nojekyll` is a hidden file. If the upload skips it, the site still works.)
-3. Go to **Settings → Pages**, set Source to *Deploy from a branch*, choose *main* and */ (root)*, and click **Save**.
-4. After about a minute, the prototype is at `https://<github-account>.github.io/Angels_PR_Design/`.
-
-The prototype is one self-contained HTML file. The only outside resource is the Inter font from Google Fonts.
+1. In the **Angels_PR_Design** repository, upload the new `index.html` and `README.md` (replace the old files).
+2. GitHub Pages updates on its own within about a minute.
 
 ## Files
 
