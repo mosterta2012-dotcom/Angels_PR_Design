@@ -126,7 +126,7 @@ const COLS=["HOD approval","Marketing sign-off","Story gathering","In design","D
 const KINDS=["Recruitment advert (HR or Operations)","RFQ advert (catering, transport, venue)","New programme launch","Ongoing campaign / advert","Event / workshop promotion","CSI campaign","Client quarterly report (GNS)","Social media post","LinkedIn post","Newsletter","Corporate / brand asset","Annual report","Other"];
 const CLIENTS=["— none (Angels work) —","SCATEC","Seriti G","Noblesfontein (NWF)","ENGIE SA","BKM","AKS1","EIMS-UMA"];
 const PROGS=["Youth4Change","Enterprise4Change","Agri4Change","Smart Agri Hub","Other"];
-const BRIEF_WEEKS=8, LEAD=5, KEY="angels_pr_demo_v2";
+const BRIEF_WEEKS=8, LEAD=5, KEY="angels_pr_demo_v3";
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=d=>d?new Date(d+"T00:00").toLocaleDateString("en-ZA",{day:"numeric",month:"short",year:"numeric"}):"—";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -135,17 +135,43 @@ function workdays(from,to){let n=0,d=new Date(from+"T00:00"),e=new Date(to+"T00:
 const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
 const DONE=["Delivered","Closed"];
 const overdue=r=>!DONE.includes(r.status)&&r.needed&&r.needed<today();
+function fy(d){const dt=new Date((d||today())+"T00:00"),y=dt.getFullYear();return dt.getMonth()>=2?`${y}-${y+1}`:`${y-1}-${y}`}
 function folder(r){
   const t=`${r.id}_${slug(r.title)}`;
-  if(r.client&&!r.client.startsWith("—")) return `Clients / ${r.client} / ${t}`;
+  if(r.client&&!r.client.startsWith("—")) return `Clients / ${r.client} / ${r.programme&&r.programme!=="Other"?r.programme+" / ":""}${t}`;
   const k=r.kind;
   if(k.startsWith("CSI")) return `Angels CSI / ${r.programme||"School"} / ${t}`;
   if(k.startsWith("Event")) return `Angels / Events / ${t}`;
-  if(k.startsWith("Newsletter")) return `Newsletters / ${t}`;
-  if(k.startsWith("Annual")) return `Annual Report (AGM) / ${t}`;
+  if(k.startsWith("Newsletter")) return `Newsletters / ${fy(r.needed)} / ${t}`;
+  if(k.startsWith("Annual")) return `Annual Report (AGM) / ${fy(r.needed)} / ${t}`;
   if(k.startsWith("Corporate")) return `Angels / CI Documents (Stationery) / ${t}`;
   return `Angels / Campaigns / ${t}`;
 }
+/* Current PR library structure (folders only, from screenshots and the Seriti G download, 1 Dec 2026).
+   [name, children-array | file-count, note] ; people-named folders are summarised, not listed. */
+const TREE=[
+ ["All-Briefs",[["BRIEF REQUESTS",[["2023",0],["2024",0],["2025",0],["2026",[["Lizelle",0],["NWF",0],["Scatec",0],["Seriti",2]]]]]],"Briefs filed by year and person or client. Replaced by request records in the module."],
+ ["Angels",[["1. Angels Letterhead",1],["1. Angels Logo's",2],["Branded Angels Gear",0],["CI Documents (Stationary)",0],["Collateral",0],["Events",0],["Fabric_Donations",0],["Green Club",0],["Networks & Forums",0],["Z.ARCHIVE 2026 (Cleanup)",0]],"No Campaigns folder yet."],
+ ["Angels CSI",[["Sandaalhout",[["Drafts",0],["FIN ART",0],["Images",0],["Sandaalhout Primary",0]]]]],
+ ["Annual Report (AGM)",[["2018-2019",0],["2019-2020",0],["2020-2021",0],["2021-2022",0],["2022-2023",0],["2023-2024",0],["2024-2025",0],["2025-2026",[["AGM Meeting",0],["FIN ART FOR PRINT",0],["OLD Working Drafts",0],["Report Contents Ref docs",0],["(2 final PDFs)",0]]],["Z-Archive",0]]],
+ ["Clients",[["0.ARCHIVE DRAFTS",0],["1.OTHER",0],["AKS1",0],["ANTHEM (EIMS)-INTERNS",0],["BKM",0],["BKP",0],["BKY",0],["CLIENT LOGOS",0],["Devrani",0],["EIMS-UMA",0],["ENGIE SA",0],["KHS1",0],["LS",0],["MABS",0],["MS-LF",0],["Notsi - CNWE",0],["SCATEC",0],
+   ["Seriti G",[
+     ["African Growers",[["Labels",[["FIN ART",2]]],["POLYTUNNEL SIGNAGE",7]]],
+     ["Bootcamp",[["Agri Bootcamp 2024",[["Agri Bootcamp Recruitment",[["ARCHIVE",9],["FIN ART",7]]],["Bootcamp Awards",[["Archive",29],["Certificates",[["ATTENDANCE",6],["PITCH DECK",1]]],["Vouchers",9]]],["Facilitator Recruitment",[["Archive",15],["FIN ART",4],["Google Forms Headers",2]]],["Mentor Recruitment",[["FIN ART",6]]],["Pitch Deck INVITES",7]]],
+       ["Agri Bootcamp 2026",[["Drafts",9],["Recruitment",7],["RFQ",3]]]],"Bev’s own pattern: programme › year › job › Drafts / FIN ART."],
+     ["Interns",[["drafts",5],["(2 final files)",0]]],
+     ["Logo & Branding Guide",23,"Client CI: moves to Media Management."],
+     ["Mobile Unit",[["Mock ups",5]]],
+     ["Quarterly Good News Summaries",[["Agri4Change Journey Foldup",[["2026 Fin Art",9],["Drafts",8]]],["Archive",2],["Collage Fin Art",4],["EoP",[["Booklet",2]]],["Goodnews Story",2],["SM Posts Fin Art",4]]],
+     ["Seriti Green - Jet Power Point Pack",[["10 folders named after individual EDs and facilitators",0],["Davel Training and recieving of tablets",3],["Random Photos_Bethal Entrepreneurs",15],["SG_A4C",2],["(about 40 loose WhatsApp photos and 1 bio)",0]],"Name doesn’t match the contents: ED bios and photos, not a PowerPoint pack. Personal information: belongs with the programme’s ED records."],
+     ["SGLOR",0,"Empty"],
+     ["Smart Agri Hub",[["Draft illustrations",3],["(8 final files)",0]]],
+     ["(2 loose PDFs)",0]]]]],
+ ["Media",[["Promo_Videos",[["Angels Company Profile",0],["ASBN",0]]],["SM Posts 1080",0]]],
+ ["Newsletters",[["2021-2022",0],["2023-2024",0],["2024-2025",0],["2025-2026",0],["2026-2027",[["Q1 Mar-May",3],["Q2 June-Aug",8]]],["ARCHIVES",0],["MAILCHIMP",0]],"Year › quarter: already tidy."],
+["Social-Media",[["2022 SM Posts",0],["2023",0],["2024",0],["2025",0],["2026",0],["ANGELS NEWS CONTENT",0],["Angels Program Ads",0],["ED Interviews",0],["ED Spotlights",0],["Online Store",0],["Podcast",0],["Reports",0],["Social Media Banners",0],["Videos",0],["WW MyDifference (MySchool)",0],["(2 loose PDFs, incl. SM feedback form responses)",0]],"“Online Store” also lives in Website_OnlineShop."],
+ ["Website_OnlineShop",[["ARCHIVE",0],["Caps",0],["DOCUMENTS",[["REPORTS",0],["Testimonials",0],["(website T’s & C’s, terms of use, cookies report)",6],["(staff list and staff structure spreadsheets)",2],["(1 WhatsApp image)",1]]],["Online Store",0],["Online Store1",0],["WEB ICONS",0],["WEB Images",0],["(1 loose portrait photo)",0]],"DOCUMENTS mixes legal documents and staff spreadsheets with web content."]
+];
 function seed(){
   const t=(when,by,text,note="")=>({when,by,text,note});
   return {next:132,reqs:[
@@ -252,6 +278,24 @@ const V={
    <div class="stats">${card("Requested",req,"New requests this month")}${card("In progress",prog,"All open requests")}${card("Completed",comp,"Delivered this month")}${card("Overdue",od.length,"Past the needed-by date")}</div>
    <h2 style="font-size:18px;margin:6px 0 12px">Overdue work</h2>${rowsTable(od,["ref","what","by","need","st"])}`;
  },
+ "Files"(){
+   const reqs=db.reqs.filter(r=>["Final art","Delivered","Closed"].includes(r.status)||r.status==="Final approval");
+   const node=(n,path,depth)=>{const [name,kids,note]=n;const p=path?path+" / "+name:name;
+     const here=reqs.filter(r=>r.folder.slice(0,r.folder.lastIndexOf(" / "))===p);
+     const noteH=note?`<span class="hint" style="display:block;margin:2px 0 0 26px">${esc(note)}</span>`:"";
+     const reqH=here.map(r=>`<li style="margin:4px 0 4px 26px"><button class="link" style="padding:2px 0" data-open="${r.id}">📁 ${esc(r.folder.split(" / ").pop())}</button> <span class="chip c-green" style="font-size:12px">new</span></li>`).join("");
+     if(Array.isArray(kids)) return `<li><details${depth<1||p.startsWith("Clients / Seriti G")&&depth<3?" open":""}><summary style="cursor:pointer;padding:3px 0">📂 ${esc(name)} <span class="mut" style="font-size:13px">${kids.length} folder${kids.length===1?"":"s"}</span></summary>${noteH}<ul style="list-style:none;margin:0;padding-left:22px">${kids.map(k=>node(k,p,depth+1)).join("")}${reqH}</ul></details></li>`;
+     return `<li style="padding:3px 0 3px 18px">📁 ${esc(name)} ${kids?`<span class="mut" style="font-size:13px">${kids} file${kids===1?"":"s"}</span>`:""}${noteH}${reqH?`<ul style="list-style:none;margin:0;padding:0">${reqH}</ul>`:""}</li>`;};
+   return `<div class="grid3" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+   <section class="card panel"><h2>PR libraries in Teams</h2><p class="hint" style="margin-top:0">Folders only: the files stay in Teams/SharePoint. Folders named after people are summarised. Requests the module files appear in green.</p>
+   <ul style="list-style:none;margin:0;padding:0;line-height:22px">${TREE.map(n=>node(n,"",0)).join("")}</ul></section>
+   <section class="card panel"><h2>Where new work goes</h2>
+   <p style="line-height:22px">Bev already files Seriti G work as <b>client › programme › job › Drafts / FIN ART</b> (see Bootcamp). The module uses the same pattern, so nobody names folders by hand:</p>
+   <p class="note" style="font-family:monospace;font-size:13px;line-height:20px">Clients / [Client] / [Programme] / [Ref]_[Title] /<br>&nbsp;&nbsp;Drafts<br>&nbsp;&nbsp;FIN ART</p>
+   <p class="hint">Angels work: Angels / Campaigns or Events · CSI: Angels CSI / [School] · Newsletters and the Annual Report: by financial year (Mar–Feb). The year is in the reference number, e.g. PR-2026-0125.</p>
+   <h3 style="font-size:15px;margin:16px 0 6px">Spotted in the current folders</h3>
+   <ul class="hint" style="padding-left:18px;margin:0;line-height:20px"><li>“Seriti Green - Jet Power Point Pack” holds ED bios and photos, not a PowerPoint pack.</li><li>Folders named after individual EDs: personal information outside the ED records.</li><li>Many WhatsApp-quality photos, which are fine for social media but not for print.</li><li>All-Briefs files briefs by person (e.g. Lizelle) as well as by client.</li><li>SGLOR is empty.</li><li>Website_OnlineShop / DOCUMENTS holds staff lists and the website T’s &amp; C’s: HR data and legal documents in a web library.</li><li>“Online Store” appears in Social-Media and twice in Website_OnlineShop.</li></ul></section></div>`;
+ },
  "Settings"(){
    const rc=(t,d,p)=>`<section class="card panel"><h2>${t}</h2><p class="mut" style="line-height:21px">${d}</p><b>${p}</b></section>`;
    return `<div class="grid3">
@@ -268,7 +312,7 @@ const V={
    <button class="btn sec" id="reset">Reset demo data</button></section>`;
  }
 };
-const TABS=["My tasks","Requests","Design board","Find files","Reports","Settings"];
+const TABS=["My tasks","Requests","Design board","Find files","Files","Reports","Settings"];
 function render(){
   document.getElementById("tabs").innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t===tab}" data-tab="${t}">${t}</button>`).join("");
   document.getElementById("view").innerHTML=V[tab]();

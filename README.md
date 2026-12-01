@@ -100,19 +100,39 @@ Use **Viewing as** (top right) to switch roles:
 
 ---
 
-## 6. Still open
+## 6. Files view (added 1 December 2026)
+
+The **Files** tab shows the current PR libraries in Teams as a folder tree: All-Briefs, Angels, Angels CSI, Annual Report (AGM), Clients (with Seriti G in full), Media, Newsletters, Social-Media and Website_OnlineShop. It shows folders only. The files themselves stay in Teams/SharePoint, and folders named after individual people are summarised, not listed.
+
+**Filing pattern:** Bev already files Seriti G work as *client › programme › job › Drafts / FIN ART* (see Bootcamp). The module uses the same pattern:
+
+```
+Clients / [Client] / [Programme] / [Ref]_[Title] / Drafts + FIN ART
+```
+
+Newsletters and the Annual Report are filed by financial year (March to February).
+
+**Found in the current folders:**
+- *Seriti Green - Jet Power Point Pack* holds ED bios and photos, not a PowerPoint pack.
+- There are folders named after individual EDs, which puts personal information outside the ED records.
+- SGLOR is empty.
+- All-Briefs files briefs by person as well as by client.
+- *Website_OnlineShop / DOCUMENTS* holds staff lists and staff structure spreadsheets (HR data) and the website T's & C's, terms of use and cookies report (legal documents) in a web library.
+- *Online Store* appears in Social-Media and twice in Website_OnlineShop.
+
+## 7. Still open
 
 1. **Automatic brief reminders:** reminders sent 6 to 8 weeks ahead from programme timelines (e.g. an RFQ brief 8 weeks before the RFQ opens). This needs programme timelines in the NPO System first.
 2. **Automatic monthly story requests:** one per programme, generated from the timeline.
 3. **Media Management module:** client CI and media library. Jules is drafting the outline.
 4. **Bev's own feedback:** still to come.
-5. **Folder routing:** Angels has no *Campaigns* folder. Should client work go to `Clients / [Code] / [Programme] / [Ref]_[Title]`?
+5. **Folder routing:** client work goes to `Clients / [Client] / [Programme] / [Ref]_[Title]`, following Bev's own pattern (see section 6). Angels still has no *Campaigns* folder.
 6. **POPIA operator agreement with B-Inspired (s21):** to be confirmed.
 7. **Cut-over date:** chat requests stop when the system goes live in early 2027.
 
 ---
 
-## 7. Build notes for the NPO System
+## 8. Build notes for the NPO System
 
 **Suggested tables (Supabase)**
 
@@ -129,11 +149,11 @@ Use **Viewing as** (top right) to switch roles:
 
 **Notifications (Resend):** HOD on submission; Marketing after HOD approval; designer after sign-off; requester on each draft; designer on changes requested; Marketing for final approval; requester on delivery; a reminder after 2 working days at draft review.
 
-**Folder routing:** a client is set → `Clients / [Client] / [Ref]_[Title]`. Otherwise the kind decides: CSI → `Angels CSI / [School]`, events → `Angels / Events`, newsletter → `Newsletters`, annual report → `Annual Report (AGM)`, brand assets → `Angels / CI Documents`, everything else → `Angels / Campaigns`. **See open item 5.**
+**Folder routing:** a client is set → `Clients / [Client] / [Programme] / [Ref]_[Title]`, with Drafts and FIN ART subfolders. Otherwise the kind decides: CSI → `Angels CSI / [School]`, events → `Angels / Events`, newsletter → `Newsletters`, annual report → `Annual Report (AGM)`, brand assets → `Angels / CI Documents`, everything else → `Angels / Campaigns`. **See open item 5.**
 
 ---
 
-## 8. Publishing on GitHub Pages
+## 9. Publishing on GitHub Pages
 
 1. In the **Angels_PR_Design** repository, upload the new `index.html` and `README.md` (replace the old files).
 2. GitHub Pages updates on its own within about a minute.
